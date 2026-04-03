@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Mao iPhone Pro</title>
+
+<style>
+body {
+  margin:0;
+  font-family:-apple-system;
+  background:#000;
+  color:white;
+}
+
+/* LOCK */
+#lock {
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+}
+input {padding:10px;border-radius:10px;border:none;}
+
+/* HOME */
+#home {display:none;padding:20px;}
+.app {
+  background:#1a1a1a;
+  padding:15px;
+  border-radius:15px;
+  margin:10px 0;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+/* AVATAR */
+.avt {
+  width:30px;
+  height:30px;
+  border-radius:50%;
+}
+
+/* SCREEN */
+.screen {display:none;height:100vh;padding:15px;overflow:auto;}
+
+/* CHAT */
+#chat {background:#fff;color:#000;}
+.msgL,.msgR{
+  padding:10px;
+  margin:5px;
+  border-radius:12px;
+  max-width:70%;
+}
+.msgL{background:#eee;}
+.msgR{background:#ffb6c1;margin-left:auto;}
+
+/* BANK */
+.card {
+  background:#ff4d6d;
+  padding:20px;
+  border-radius:15px;
+}
+
+/* TIME */
+.time {
+  font-size:14px;
+  opacity:0.6;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOCK -->
+<div id="lock">
+  <h2>Mao iPhone</h2>
+  <input id="mainPass" placeholder="Pass (1234)">
+  <button onclick="unlock()">Mở</button>
+</div>
+
+<!-- HOME -->
+<div id="home">
+  <h3>📱 Mao System</h3>
+
+  <div class="app" onclick="openApp('chat')">
+    <img class="avt" src="https://i.imgur.com/1X6RZ6y.png">
+    💬 WeChat
+  </div>
+
+  <div class="app" onclick="openApp('map')">
+    <img class="avt" src="https://i.imgur.com/zYxDCQT.png">
+    📍 Định vị
+  </div>
+
+  <div class="app" onclick="openApp('notes')">
+    <img class="avt" src="https://i.imgur.com/2nCt3Sbl.png">
+    📝 Ghi chú
+  </div>
+
+  <div class="app" onclick="openApp('bank')">
+    <img class="avt" src="https://i.imgur.com/fHyEMsl.png">
+    💳 Bank
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="chat" class="screen">
+  <h3>WeChat 💗</h3>
+  <div id="msgs"></div>
+  <input id="text">
+  <button onclick="send()">Gửi</button>
+</div>
+
+<!-- MAP -->
+<div id="map" class="screen">
+  <h3>📍 Vị trí hôm nay</h3>
+  <div id="places"></div>
+</div>
+
+<!-- NOTES -->
+<div id="notes" class="screen">
+  <h3>📝 Ghi chú</h3>
+  <input id="noteInput">
+  <button onclick="addNote()">Lưu</button>
+  <div id="noteList"></div>
+</div>
+
+<!-- BANK -->
+<div id="bank" class="screen">
+  <h3>💳 Ngân hàng</h3>
+  <div class="card" id="money"></div>
+</div>
+
+<script>
+/* ===== UNLOCK ===== */
+function unlock(){
+  if(mainPass.value==="1234"){
+    lock.style.display="none";
+    home.style.display="block";
+    loadAll();
+  } else alert("Sai pass");
+}
+
+/* ===== OPEN APP ===== */
+function openApp(id){
+  home.style.display="none";
+  document.getElementById(id).style.display="block";
+}
+
+/* ===== CHAT (LƯU DATA) ===== */
+function send(){
+  let t=text.value;
+  if(!t) return;
+
+  saveMsg("user",t);
+  text.value="";
+  renderMsg();
+
+  setTimeout(()=>{
+    let reply = autoReply(t);
+    saveMsg("bot",reply);
+    renderMsg();
+  },800);
+}
+
+function autoReply(t){
+  if(t.includes("đâu")) return "Ở đâu kệ anh, về đây.";
+  if(t.includes("ghen")) return "Ừ, anh ghen đấy, thì sao.";
+  return "Đừng có im với anh.";
+}
+
+function saveMsg(role,txt){
+  let data=JSON.parse(localStorage.getItem("chat")||"[]");
+  data.push({role,txt,time:new Date().toLocaleTimeString()});
+  localStorage.setItem("chat",JSON.stringify(data));
+}
+
+function renderMsg(){
+  msgs.innerHTML="";
+  let data=JSON.parse(localStorage.getItem("chat")||"[]");
+  data.forEach(m=>{
+    let div=document.createElement("div");
+    div.className=m.role==="user"?"msgR":"msgL";
+    div.innerHTML=m.txt+"<div class='time'>"+m.time+"</div>";
+    msgs.appendChild(div);
+  });
+}
+
+/* ===== NOTES ===== */
+function addNote(){
+  let val=noteInput.value;
+  let data=JSON.parse(localStorage.getItem("notes")||"[]");
+  data.push(val);
+  localStorage.setItem("notes",JSON.stringify(data));
+  renderNotes();
+}
+
+function renderNotes(){
+  noteList.innerHTML="";
+  let data=JSON.parse(localStorage.getItem("notes")||"[]");
+  data.forEach(n=>{
+    let div=document.createElement("div");
+    div.innerText=n;
+    noteList.appendChild(div);
+  });
+}
+
+/* ===== MAP (TIME BASED) ===== */
+function renderPlaces(){
+  let h=new Date().getHours();
+  let places=[
+    "🏠 Biệt thự",
+    "🎬 Phim trường",
+    "⛳ Sân golf"
+  ];
+
+  if(h>18) places.push("🍷 Sự kiện tối");
+
+  places.forEach(p=>{
+    let d=document.createElement("div");
+    d.innerText=p;
+    placesDiv.appendChild(d);
+  });
+}
+
+/* ===== BANK ===== */
+function renderMoney(){
+  let money=87000000000 + Math.floor(Math.random()*1000000);
+  document.getElementById("money").innerText="Số dư: "+money+" tệ";
+}
+
+/* ===== LOAD ===== */
+function loadAll(){
+  renderMsg();
+  renderNotes();
+  renderMoney();
+
+  window.placesDiv=document.getElementById("places");
+  renderPlaces();
+}
+</script>
+
+</body>
+</html>
